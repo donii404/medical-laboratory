@@ -1,17 +1,49 @@
 # Medical Laboratory Management System
 
-A SQL Server database and requirements-design project for organizing a medical laboratory's patients, test catalogue, orders, samples, results, and audit history. **Phase 1** covers requirements, relational design, documentation, and T-SQL only; the Java application is planned for Phase 2.
+## Project description
 
-## Technologies and features
+The Medical Laboratory Management System (MLMS) is an academic Software Engineering project for organizing patient registration and laboratory testing workflows. Its SQL Server database models users and roles, patients, test categories and types, test orders, samples, results, result parameters, and audit history.
 
-- Microsoft SQL Server and T-SQL; GUID primary keys and a normalized relational schema.
-- Patient and role-based user records, test categories and types, orders and order items, sample tracking, result parameters, and audit logs.
-- Two reporting views, patient CRUD procedures, transactional order creation, result approval, five reports, and invented repeatable demonstration data.
-- Word documentation with requirements, user stories, use cases, UML use-case diagram, Crow's Foot ERD, data dictionary, and normalization example.
+**Current phase: Phase 1 — requirements analysis and database design.** This repository contains the requirements and database documentation and three T-SQL scripts. It does not contain a Java application. A Java application, potentially using Spring Boot, is planned for Phase 2.
+
+## Technologies
+
+- Microsoft SQL Server and T-SQL
+- SQL Server Management Studio (SSMS) or the `sqlcmd` command-line utility
+- Microsoft Word document format (`.docx`) for the academic requirements and design deliverable
+- Git for version control
+
+## Main features
+
+- Separate `Users` accounts from `Patients`; optionally link an account to a patient.
+- Store the three initial roles in the `Roles` table: `SUPER_ADMIN`, `ADMIN`, and `USER`.
+- Maintain laboratory test categories and test types.
+- Create patient test orders containing individual order items, with the price preserved at order time.
+- Track sample types, sample numbers, collection and receipt dates, collectors, and sample statuses.
+- Store result statuses and multiple individually structured parameters for each laboratory result, including units, reference ranges, and abnormal indicators.
+- Record important activity in audit logs.
+- Provide patient/order and laboratory-result views, patient CRUD procedures, a transactional order-creation procedure, and a result-approval procedure.
+- Include five example reports and invented, repeatable sample records.
+
+The project is an academic database design, not a production clinical system. The procedures enforce selected administrative checks; they do not replace application authentication, SQL permission management, or a full authorization layer.
 
 ## Database overview
 
-The 13 tables are `Roles`, `Users`, `Patients`, `TestCategories`, `TestTypes`, `TestOrders`, `OrderItems`, `SampleTypes`, `Samples`, `ResultStatuses`, `TestResults`, `ResultParameters`, and `AuditLogs`. `OrderItems` resolves the many-to-many relationship between orders and test types. Foreign keys, unique/check/default constraints, and indexes protect core data integrity.
+The database is named **`MedicalLaboratoryDB`** and contains these 13 tables:
+
+`Roles`, `Users`, `Patients`, `TestCategories`, `TestTypes`, `TestOrders`, `OrderItems`, `SampleTypes`, `Samples`, `ResultStatuses`, `TestResults`, `ResultParameters`, and `AuditLogs`.
+
+Primary and foreign keys use `UNIQUEIDENTIFIER` values. Named constraints enforce key relationships, unique values, allowed status and priority values, non-negative prices, and valid reference-range bounds. `OrderItems` is the junction table for the many-to-many relationship between `TestOrders` and `TestTypes`. Foreign-key and lookup indexes support common joins and searches.
+
+### Initial roles
+
+| Role | Intended access |
+|---|---|
+| `SUPER_ADMIN` | Full system oversight, including user and administrator management, role and laboratory configuration, audit review, and access to all operational records. |
+| `ADMIN` | Patient, test-catalogue, order, sample, and result operations and operational reporting. Cannot manage Super Admin accounts or critical system-wide security settings. |
+| `USER` | View their own profile and linked patient's orders, statuses, and authorized results. Cannot access other patients' records or administrative functions. |
+
+Role names are stored as data in `Roles`, rather than duplicated as a role lookup table throughout the schema. `Users.PatientId` is optional so staff accounts do not have to represent patients.
 
 ## Repository structure
 
@@ -27,24 +59,63 @@ MedicalLaboratoryManagementSystem/
     └── 03_logic.sql
 ```
 
-## Requirements and running the scripts
+The Word document contains sections A1–A6 and B1–B3, including the requirements, exactly three user stories, three use cases, an embedded UML use-case diagram, an embedded Crow's Foot ERD, a data dictionary for `Users`, `Patients`, and `TestOrders`, and a project-specific normalization explanation. Replace the student-name placeholder in the document before submission.
 
-Use SQL Server 2016 SP1 or later and SQL Server Management Studio (SSMS) or `sqlcmd`. Open a connection to a SQL Server instance, then run each script in order:
+## Prerequisites
 
-1. `db/01_schema.sql` — creates `MedicalLaboratoryDB` if it does not exist and adds missing schema objects.
-2. `db/02_seed.sql` — inserts invented sample records; stable IDs and existence checks make it repeatable.
-3. `db/03_logic.sql` — creates views, procedures, and an audit trigger, runs five report queries, and demonstrates the procedures.
+- Microsoft SQL Server 2016 SP1 or later. The logic script uses `OPENJSON` and `CREATE OR ALTER`; the database must support compatibility level 130 or later.
+- Permission to create the `MedicalLaboratoryDB` database and its tables, views, procedures, indexes, and trigger.
+- Either:
+  - SQL Server Management Studio (SSMS), connected to the SQL Server instance; or
+  - `sqlcmd`, installed and available in the terminal.
 
-The schema script **does not drop or overwrite an existing database**. To rebuild an existing database, back it up and remove it manually before running the schema script. All three scripts have been executed in order on a local SQL Server 2025 Developer instance after confirming the target database was absent. Re-run them on the SQL Server instance used for the defense; the scripts cannot guarantee compatibility with an untested server configuration.
+## Create and populate the database
 
-## Initial roles
+Run the three SQL files **in order** from the project directory. The schema script creates the database if it does not exist. It does not drop an existing database or delete its data.
 
-- **SUPER_ADMIN** — full system oversight, configuration, account administration, and audit review.
-- **ADMIN** — patient, catalogue, order, sample, and result operations and operational reporting; cannot manage Super Admin accounts or critical security settings.
-- **USER** — may view their own profile and linked patient orders, statuses, and authorized results; must not access another patient's records or administrative functions.
+### Option 1: SQL Server Management Studio
 
-`Users` and `Patients` are separate entities; a user may optionally link to one patient. The database procedures enforce selected administrative checks, while complete authentication, patient-scoped result access, and application authorization require the future application layer.
+1. Connect to the intended SQL Server instance.
+2. Open `db/01_schema.sql` and execute it.
+3. Open and execute `db/02_seed.sql`.
+4. Open and execute `db/03_logic.sql`.
+5. Review the report result sets and procedure demonstrations in the Messages/Results panes.
 
-## Project phases
+### Option 2: `sqlcmd` on Windows
 
-Phase 1 does not include Java, authentication endpoints, or a user interface. Java (and potentially Spring Boot) is planned for Phase 2.
+Open PowerShell in the repository directory. The following example uses Windows integrated authentication and a local SQL Server instance; change `localhost` to the server or instance you are authorized to use:
+
+```powershell
+sqlcmd -S localhost -E -b -i .\db\01_schema.sql
+sqlcmd -S localhost -E -b -i .\db\02_seed.sql
+sqlcmd -S localhost -E -b -i .\db\03_logic.sql
+```
+
+`-E` uses the current Windows credentials. `-b` makes `sqlcmd` return a failure exit code for SQL errors. Do not put database passwords in this README, SQL scripts, or Git.
+
+### Script responsibilities
+
+| Script | Purpose |
+|---|---|
+| `db/01_schema.sql` | Create `MedicalLaboratoryDB` when absent; create the required tables, named constraints, and indexes when missing. Safe to rerun without intentionally dropping or replacing database objects. |
+| `db/02_seed.sql` | Insert invented example roles, users, patients, catalogue records, orders, samples, results, parameters, and audit records. Stable IDs and existence checks allow rerunning without duplicating the seed rows. |
+| `db/03_logic.sql` | Create two views, patient CRUD procedures, transactional order creation, result approval, and a result-insert audit trigger; execute five reports and procedure examples, including an expected invalid-order failure. |
+
+To deliberately rebuild the database, make and verify a backup first, then have an authorized administrator remove the existing database manually. The supplied schema script will not perform a destructive rebuild.
+
+## Validation status
+
+The three scripts were executed in order, and rerun, on a local SQL Server 2025 Developer instance after confirming the target database did not exist. The final database contained all 13 tables and 16 trusted foreign keys; `DBCC CHECKCONSTRAINTS` reported no violations. The sample reports returned rows, stored procedure examples ran, and the intentionally invalid order was rejected without creating an order.
+
+This validation describes that local environment only. Run the scripts on the SQL Server instance used for assessment or defense and verify the SQL Server version, permissions, and compatibility settings there.
+
+## Data safety and limitations
+
+- Seed records use invented names, contact details, measurements, and example identifiers. No real patient information is included.
+- Demonstration password-hash strings are placeholders, not usable login credentials. They do not implement authentication.
+- A `CHECK` constraint cannot enforce cross-table authorization. The future application must authenticate accounts, enforce role permissions, scope user queries to their linked patient, and expose only authorized results.
+- Do not use this academic database with real patient or production clinical data.
+
+## Phase 2
+
+Java functionality is intentionally not implemented in Phase 1. Phase 2 may add the Java application, authentication and authorization, REST APIs, patient and administrator dashboards, laboratory workflows, and other features after their requirements and security design are reviewed.
