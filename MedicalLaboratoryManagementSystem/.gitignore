@@ -1,0 +1,32 @@
+# IDE and build output
+.idea/
+.vscode/
+out/
+target/
+build/
+*.iml
+
+# Local configuration and credentials
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+*.pfx
+*.p12
+
+# Operating-system files and temporary Office files
+Thumbs.db
+.DS_Store
+~$*.docx
+*.tmp
+*.bak
+
+# SQL Server local database files
+*.mdf
+*.ldf
+*.ndf
+
+# Python caches used only by local document-generation tooling
+__pycache__/
+*.py[cod]
